@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Web应用开发刷题系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3b82f6',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        dark: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @media (max-width: 768px) {
+            body { font-size: 14px; }
+            .mode-card { padding: 1rem !important; }
+            .mode-card i { font-size: 2rem !important; }
+            .mode-card h3 { font-size: 1rem !important; }
+            nav h1 { font-size: 1rem !important; }
+            #progress-text { font-size: 0.75rem !important; }
+            #reset-btn { padding: 0.5rem 0.75rem !important; font-size: 0.75rem !important; }
+            #question-text { font-size: 1rem !important; }
+            .option-item { padding: 0.75rem !important; }
+            #answer-sheet button { width: 2rem !important; height: 2rem !important; font-size: 0.75rem !important; }
+            textarea { font-size: 14px !important; }
+        }
+        button, .mode-card, input, textarea {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        input, textarea, select {
+            font-size: 16px !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <nav class="bg-primary text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold"><i class="fa fa-graduation-cap mr-2"></i>Web刷题系统</h1>
+            <div class="flex items-center gap-4">
+                <span id="progress-text" class="text-sm hidden md:inline"></span>
+                <button id="reset-btn" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition hidden">
+                    <i class="fa fa-refresh mr-1"></i> 重置
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto p-4">
+        <div id="mode-selection" class="mt-8">
+            <h2 class="text-2xl font-bold text-center mb-8 text-dark">选择练习模式</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('all')">
+                    <i class="fa fa-book text-4xl text-primary text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">全部题目</h3>
+                    <p class="text-gray-500 text-center mt-2">按顺序练习所有题目</p>
+                </div>
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('single')">
+                    <i class="fa fa-dot-circle-o text-4xl text-blue-500 text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">单选题</h3>
+                    <p class="text-gray-500 text-center mt-2">专项练习单选题</p>
+                </div>
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('multiple')">
+                    <i class="fa fa-check-square-o text-4xl text-green-500 text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">多选题</h3>
+                    <p class="text-gray-500 text-center mt-2">专项练习多选题</p>
+                </div>
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('judge')">
+                    <i class="fa fa-check text-4xl text-yellow-500 text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">判断题</h3>
+                    <p class="text-gray-500 text-center mt-2">专项练习判断题</p>
+                </div>
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('short')">
+                    <i class="fa fa-pencil text-4xl text-purple-500 text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">简答题</h3>
+                    <p class="text-gray-500 text-center mt-2">专项练习简答题</p>
+                </div>
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('program')">
+                    <i class="fa fa-code text-4xl text-indigo-500 text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">读程序写结果</h3>
+                    <p class="text-gray-500 text-center mt-2">专项练习读程序题</p>
+                </div>
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('fix')">
+                    <i class="fa fa-wrench text-4xl text-red-500 text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">程序改错题</h3>
+                    <p class="text-gray-500 text-center mt-2">专项练习改错题</p>
+                </div>
+                <div class="mode-card bg-white rounded-xl shadow-lg p-6 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300" onclick="startMode('exam')">
+                    <i class="fa fa-graduation-cap text-4xl text-orange-500 text-center block mb-4"></i>
+                    <h3 class="text-xl font-semibold text-center">模拟考试</h3>
+                    <p class="text-gray-500 text-center mt-2">随机抽取50题考试</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-area" class="hidden">
+            <div class="flex gap-6 h-[calc(100vh-180px)]">
+                <div class="flex-1 flex flex-col">
+                    <div class="bg-white rounded-xl shadow-lg p-6 mb-4 flex-shrink-0">
+                        <div class="flex justify-between items-center mb-4">
+                            <span id="question-type" class="bg-primary text-white px-4 py-1 rounded-full text-sm font-semibold"></span>
+                            <span id="question-counter" class="text-lg font-bold text-gray-700"></span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3 mb-4">
+                            <div id="progress-bar" class="bg-primary h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p id="question-text" class="text-xl text-dark leading-relaxed"></p>
+                    </div>
+                    <div id="options-container" class="flex-1 space-y-3 overflow-y-auto"></div>
+                </div>
+                <div class="w-80 flex flex-col gap-4">
+                    <div id="answer-container" class="hidden flex-shrink-0">
+                        <div class="bg-white rounded-xl shadow-lg p-4">
+                            <div id="result-indicator" class="mb-3"></div>
+                            <h3 class="font-bold text-sm mb-2 text-success"><i class="fa fa-check-circle mr-2"></i>正确答案：</h3>
+                            <p id="correct-answer" class="mb-3 text-sm"></p>
+                            <div id="explanation-section" class="hidden">
+                                <h3 class="font-bold text-sm mb-2 text-warning"><i class="fa fa-lightbulb-o mr-2"></i>解析：</h3>
+                                <p id="explanation" class="text-sm text-gray-700"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-lg p-4 flex-shrink-0">
+                        <h3 class="font-bold text-sm mb-3 text-gray-700">答题卡</h3>
+                        <div id="answer-sheet" class="flex flex-wrap gap-2 max-h-40 overflow-y-auto"></div>
+                    </div>
+                    <div class="flex flex-col gap-2 mt-auto flex-shrink-0">
+                        <button id="back-btn" class="bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition text-sm">
+                            <i class="fa fa-arrow-left mr-2"></i>返回首页
+                        </button>
+                        <div class="flex gap-2">
+                            <button id="prev-btn" class="flex-1 bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition text-sm">
+                                <i class="fa fa-chevron-left mr-1"></i>上一题
+                            </button>
+                            <button id="next-btn" class="flex-1 bg-primary text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition text-sm">
+                                下一题<i class="fa fa-chevron-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="result-area" class="hidden">
+            <div class="bg-white rounded-xl shadow-lg p-8 text-center">
+                <i class="fa fa-trophy text-6xl text-warning mb-4"></i>
+                <h2 class="text-3xl font-bold mb-4 text-dark">练习完成！</h2>
+                <div id="result-stats" class="mb-8"></div>
+                <div class="flex gap-4 justify-center">
+                    <button onclick="showModeSelection()" class="bg-primary text-white py-3 px-8 rounded-lg hover:bg-blue-600 transition">
+                        <i class="fa fa-home mr-2"></i>返回首页
+                    </button>
+                    <button onclick="restartMode()" class="bg-success text-white py-3 px-8 rounded-lg hover:bg-green-600 transition">
+                        <i class="fa fa-refresh mr-2"></i>再练一次
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function hasAnswer(answer) {
+            if (answer === undefined || answer === null) return false;
+            if (Array.isArray(answer)) return answer.length > 0;
+            if (typeof answer === 'string') return answer.trim().length > 0;
+            return true;
+        }
+
+        const questionBank = {
+            single: [
+                {id: 1, question: "Servlet中用于处理POST请求的方法是?", options: ["doGet()", "doPost()", "service()", "init()"], answer: [1], explanation: ""},
+                {id: 2, question: "JSP隐式对象request对应的类是?", options: ["HttpServletResponse", "HttpSession", "HttpServletRequest", "ServletContext"], answer: [2], explanation: ""},
+                {id: 3, question: "HTTP协议中,状态码200表示?", options: ["请求成功", "资源未找到", "服务器内部错误", "临时重定向"], answer: [0], explanation: ""},
+                {id: 4, question: "JDBC中用于执行SQL更新操作的接口方法是?", options: ["executeQuery()", "executeUpdate()", "executeBatch()", "execute()"], answer: [1], explanation: ""},
+                {id: 5, question: "MVC模式中,View层的主要职责是?", options: ["处理业务逻辑", "管理数据库连接", "展示用户界面", "接收并转发请求"], answer: [2], explanation: ""},
+                {id: 6, question: "JSTL中用于格式化日期的标签库URI是?", options: ["http://java.sun.com/jsp/jstl/fmt", "http://java.sun.com/jsp/jstl/core", "http://java.sun.com/jsp/jstl/sql", "http://java.sun.com/jsp/jstl/xml"], answer: [0], explanation: ""},
+                {id: 7, question: "Filter接口中用于执行过滤操作的方法是?", options: ["init()", "doFilter()", "destroy()", "service()"], answer: [1], explanation: ""},
+                {id: 8, question: "Session对象的默认超时时间(分钟)是?", options: ["10", "20", "30", "60"], answer: [2], explanation: ""},
+                {id: 9, question: "EL表达式${user.age > 18 ? '成年' : '未成年'}的作用是?", options: ["输出用户年龄", "根据年龄判断成年状态", "计算年龄总和", "抛出异常"], answer: [1], explanation: ""},
+                {id: 10, question: "XML文档中声明版本和编码的语句是?", options: ["<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "空", "空", "UTF-8"], answer: [0], explanation: ""},
+                {id: 11, question: "JSP中用于导入标签库的指令是?", options: ["<%@ page %>", "<%@ include %>", "<%@ taglib %>", "jsp:useBean"], answer: [2], explanation: ""},
+                {id: 12, question: "HTTP协议中,用于标识持久连接的请求头字段是?", options: ["Content-Type", "Connection: keep-alive", "Cache-Control", "User-Agent"], answer: [1], explanation: ""},
+                {id: 13, question: "JDBC中用于批量执行SQL语句的方法是?", options: ["execute()", "executeBatch()", "executeQuery()", "executeUpdate()"], answer: [1], explanation: ""},
+                {id: 14, question: "MVC模式中,Servlet通常承担的角色是?", options: ["Model", "View", "Controller", "DAO"], answer: [2], explanation: ""},
+                {id: 15, question: "EL表达式${sessionScope.user}表示?", options: ["从请求作用域获取user", "从会话作用域获取user", "从应用作用域获取user", "从页面作用域获取user"], answer: [1], explanation: ""},
+                {id: 16, question: "XML文档中用于定义元素属性的关键字是?", options: ["<element>", "<attribute>", "<!ATTLIST>", "<!ELEMENT>"], answer: [2], explanation: ""},
+                {id: 17, question: "Filter的初始化参数在哪个配置文件中定义?", options: ["web.xml", "pom.xml", "context.xml", "servlet-config.xml"], answer: [0], explanation: ""},
+                {id: 18, question: "JSP隐式对象out对应的类是?", options: ["HttpServletResponse", "JspWriter", "PrintWriter", "ServletOutputStream"], answer: [1], explanation: ""},
+                {id: 19, question: "HTTP协议中,状态码304表示?", options: ["资源未修改(缓存有效)", "请求成功", "永久重定向", "未授权"], answer: [0], explanation: ""},
+                {id: 20, question: "数据库连接池的主要优势是?", options: ["提高SQL执行速度", "减少连接创建和销毁的开销", "自动生成SQL语句", "支持事务回滚"], answer: [1], explanation: ""},
+                {id: 21, question: "JSTL中用于条件分支的标签组合是?", options: ["<c:if>和<c:else>", "<c:choose>、<c:when>、<c:otherwise>", "<c:switch>和<c:case>", "<c:loop>和<c:break>"], answer: [1], explanation: ""},
+                {id: 22, question: "Servlet中实现重定向的方法是?", options: ["request.forward()", "response.sendRedirect()", "response.setHeader()", "session.redirect()"], answer: [1], explanation: ""},
+                {id: 23, question: "JSP中<%! int count = 0; %>声明的变量作用域是?", options: ["页面作用域", "请求作用域", "会话作用域", "应用作用域(Servlet成员变量)"], answer: [3], explanation: ""},
+                {id: 24, question: "HTTP请求方法PUT的主要用途是?", options: ["获取资源", "提交表单数据", "更新整个资源", "删除资源"], answer: [2], explanation: ""},
+                {id: 25, question: "JDBC中ResultSet的getString(1)参数表示?", options: ["列名", "列索引(从1开始)", "表名", "数据库名"], answer: [1], explanation: ""},
+                {id: 26, question: "JSP指令<%@ page contentType=\"text/html;charset=UTF-8\" %>的作用是?", options: ["设置页面编码和MIME类型", "导入Java类", "定义错误页面", "包含其他文件"], answer: [0], explanation: ""},
+                {id: 27, question: "Servlet线程不安全的主要原因是?", options: ["局部变量", "实例变量被多线程共享", "静态方法", "同步代码块"], answer: [1], explanation: ""},
+                {id: 28, question: "Tomcat的Web应用默认部署目录是?", options: ["/bin", "/lib", "/webapps", "/conf"], answer: [2], explanation: ""},
+                {id: 29, question: "EL表达式${param.name}等价于?", options: ["<%= request.getAttribute(\"name\") %>", "<%= request.getParameter(\"name\") %>", "<%= session.getAttribute(\"name\") %>", "<%= application.getAttribute(\"name\") %>"], answer: [1], explanation: ""},
+                {id: 30, question: "XML的Schema约束文件扩展名是?", options: [".dtd", ".xsd", ".xml", ".xsl"], answer: [1], explanation: ""},
+                {id: 31, question: "JSP标准动作jsp:useBean的作用是?", options: ["包含其他文件", "声明一个JavaBean并初始化", "跳转到指定页面", "输出表达式结果"], answer: [1], explanation: ""},
+                {id: 32, question: "HTTP协议中,状态码403表示?", options: ["请求成功", "服务器内部错误", "禁止访问", "资源未找到"], answer: [2], explanation: ""},
+                {id: 33, question: "JDBC中用于管理数据库连接池的接口是?", options: ["DataSource", "Connection", "DriverManager", "Statement"], answer: [0], explanation: ""},
+                {id: 34, question: "JSP隐式对象config对应的类是?", options: ["ServletConfig", "ServletContext", "HttpSession", "HttpServletRequest"], answer: [0], explanation: ""},
+                {id: 35, question: "EL表达式${header['User-Agent']}的作用是?", options: ["获取请求头中的User-Agent信息", "设置响应头信息", "获取Cookie值", "获取Session属性"], answer: [0], explanation: ""},
+                {id: 36, question: "XML文档中用于定义元素顺序和内容的约束是?", options: ["DTD", "XSD", "<!ATTLIST>", "<!ELEMENT>"], answer: [1], explanation: ""},
+                {id: 37, question: "Filter链中,调用下一个Filter的方法是?", options: ["chain.next()", "chain.doFilter()", "chain.process()", "chain.forward()"], answer: [1], explanation: ""},
+                {id: 38, question: "HTTP协议中,OPTIONS方法的作用是?", options: ["获取资源", "查询服务器支持的请求方法", "删除资源", "提交数据"], answer: [1], explanation: ""},
+                {id: 39, question: "JSTL中用于格式化数字的标签是?", options: ["fmt:formatNumber", "fmt:parseNumber", "<c:format>", "<c:number>"], answer: [0], explanation: ""},
+                {id: 40, question: "Servlet中获取全局初始化参数的方法是?", options: ["getServletConfig().getInitParameter()", "getServletContext().getInitParameter()", "request.getParameter()", "response.getHeader()"], answer: [1], explanation: ""},
+                {id: 41, question: "在JavaScript中,实现表单提交时验证的事件是?", options: ["onclick", "onsubmit", "onchange", "onload"], answer: [1], explanation: ""},
+                {id: 42, question: "HTTP状态码401表示?", options: ["资源未找到", "禁止访问", "未授权", "服务器内部错误"], answer: [2], explanation: ""},
+                {id: 43, question: "ServletContext对象的作用是?", options: ["保存当前请求的参数", "存储会话数据", "共享Web应用的全局数据", "封装响应信息"], answer: [2], explanation: ""},
+                {id: 44, question: "RequestDispatcher的include()方法参数是?", options: ["ServletRequest 和 ServletResponse", "仅 ServletRequest", "仅 ServletResponse", "无参数"], answer: [0], explanation: ""},
+                {id: 45, question: "当浏览器禁用Cookie时,Session如何跟踪会话?", options: ["无法跟踪", "URL重写", "隐藏表单域", "本地存储"], answer: [1], explanation: ""},
+                {id: 46, question: "JSP中 application 隐式对象对应的类是?", options: ["HttpSession", "ServletContext", "PageContext", "HttpServletRequest"], answer: [1], explanation: ""},
+                {id: 47, question: "合法的EL表达式是?", options: ["${user[\"name\"]}", "(param.id)", "[user.age]", "#{sessionScope.user}"], answer: [0], explanation: ""},
+                {id: 48, question: "Filter映射URL的元素是?", options: ["<filter-name>", "<url-pattern>", "<filter-class>", "<init-param>"], answer: [1], explanation: ""},
+                {id: 49, question: "JSP Model2中控制器的角色由谁承担?", options: ["JSP页面", "Servlet", "JavaBean", "HTML"], answer: [1], explanation: ""},
+                {id: 50, question: "文件上传时表单必须设置的属性是?", options: ["method=\"GET\"", "enctype=\"multipart/form-data\"", "target=\"_blank\"", "autocomplete=\"on\""], answer: [1], explanation: ""}
+            ],
+            multiple: [
+                {id: 1, question: "以下哪些是HTTP协议的请求方法?", options: ["GET", "POST", "PUT", "DELETE"], answer: [0,1,2,3], explanation: ""},
+                {id: 2, question: "Servlet生命周期包含哪些方法?", options: ["init()", "service()", "destroy()", "doHead()"], answer: [0,1,2], explanation: ""},
+                {id: 3, question: "JSP的指令类型包括哪些?", options: ["<%@ page %>", "<%@ include %>", "<%@ taglib %>", "jsp:forward"], answer: [0,1,2], explanation: ""},
+                {id: 4, question: "JDBC操作数据库的核心步骤包括哪些?", options: ["加载驱动", "建立连接", "创建Statement对象", "关闭资源"], answer: [0,1,2,3], explanation: ""},
+                {id: 5, question: "MVC设计模式的组成部分包括哪些?", options: ["Model", "View", "Controller", "DAO"], answer: [0,1,2], explanation: ""},
+                {id: 6, question: "以下哪些是JSP的隐式对象?", options: ["request", "response", "session", "application"], answer: [0,1,2,3], explanation: ""},
+                {id: 7, question: "HTTP协议中,状态码2xx表示成功的是哪些?", options: ["200 OK", "201 Created", "404 Not Found", "500 Internal Server Error"], answer: [0,1], explanation: ""},
+                {id: 8, question: "以下哪些是Filter的典型应用场景?", options: ["权限验证", "请求日志记录", "字符编码设置", "数据库连接管理"], answer: [0,1,2], explanation: ""},
+                {id: 9, question: "XML文档的约束方式包括哪些?", options: ["DTD", "XSD(XML Schema)", "JSON", "YAML"], answer: [0,1], explanation: ""},
+                {id: 10, question: "JSTL核心标签库的常用标签包括哪些?", options: ["<c:if>", "<c:forEach>", "<c:choose>", "fmt:formatDate"], answer: [0,1,2], explanation: ""},
+                {id: 11, question: "以下哪些是数据库连接池的优势?", options: ["减少资源消耗", "提高性能", "自动管理连接复用", "支持SQL注入防护"], answer: [0,1,2], explanation: ""},
+                {id: 12, question: "HTTP请求头中常见的字段包括哪些?", options: ["User-Agent", "Content-Type", "Cookie", "Connection"], answer: [0,1,2,3], explanation: ""},
+                {id: 13, question: "JSP中动态包含的标签或指令包括哪些?", options: ["jsp:include", "<%@ include %>", "<c:import>", "jsp:forward"], answer: [0,2], explanation: ""},
+                {id: 14, question: "EL表达式支持的隐式对象包括哪些?", options: ["pageScope", "requestScope", "sessionScope", "applicationScope"], answer: [0,1,2,3], explanation: ""},
+                {id: 15, question: "以下哪些是PreparedStatement的特点?", options: ["防止SQL注入", "支持预编译", "直接拼接SQL参数", "仅用于查询操作"], answer: [0,1], explanation: ""},
+                {id: 16, question: "HTTP协议中,无状态的含义可以通过哪些技术实现会话跟踪?", options: ["Cookie", "Session", "URL重写", "隐藏表单域"], answer: [0,1,2,3], explanation: ""},
+                {id: 17, question: "Servlet中实现请求转发的方法包括哪些?", options: ["request.getRequestDispatcher().forward()", "response.sendRedirect()", "jsp:forward", "response.setHeader()"], answer: [0,2], explanation: ""},
+                {id: 18, question: "JSP的脚本元素包括哪些?", options: ["<%! %>(声明)", "<%= %>(表达式)", "<% %>(脚本片段)", "<%@ %>(指令)"], answer: [0,1,2], explanation: ""},
+                {id: 19, question: "以下哪些是Tomcat服务器的核心配置文件?", options: ["web.xml", "server.xml", "context.xml", "pom.xml"], answer: [0,1,2], explanation: ""},
+                {id: 20, question: "HTTP响应头中控制缓存的字段包括哪些?", options: ["Cache-Control", "Expires", "Content-Length", "Last-Modified"], answer: [0,1,3], explanation: ""},
+                {id: 21, question: "JDBC中用于处理结果集的接口方法包括哪些?", options: ["next()", "getString()", "execute()", "close()"], answer: [0,1,3], explanation: ""},
+                {id: 22, question: "MVC模式中,Model层的职责包括哪些?", options: ["数据处理", "业务逻辑实现", "页面渲染", "数据库操作"], answer: [0,1,3], explanation: ""},
+                {id: 23, question: "以下哪些是JSP动作标签?", options: ["jsp:include", "jsp:useBean", "jsp:setProperty", "<c:out>"], answer: [0,1,2], explanation: ""},
+                {id: 24, question: "HTTP协议中,安全相关的状态码包括哪些?", options: ["401 Unauthorized", "403 Forbidden", "404 Not Found", "500 Internal Server Error"], answer: [0,1], explanation: ""},
+                {id: 25, question: "XML文档的组成部分包括哪些?", options: ["声明()", "根元素", "标签和属性", "DTD/Schema"], answer: [0,1,2,3], explanation: ""},
+                {id: 26, question: "Servlet中可能引发线程安全问题的场景包括哪些?", options: ["使用实例变量", "未同步的共享资源", "局部变量", "静态变量"], answer: [0,1,3], explanation: ""},
+                {id: 27, question: "Filter链中,Filter的执行顺序由哪些因素决定?", options: ["web.xml中的声明顺序", "Filter名称的字母顺序", "注解@WebFilter的配置顺序", "随机顺序"], answer: [0,2], explanation: ""},
+                {id: 28, question: "JSP的page指令支持的属性包括哪些?", options: ["contentType", "errorPage", "import", "session"], answer: [0,1,2,3], explanation: ""},
+                {id: 29, question: "以下哪些是RESTful API的设计原则?", options: ["使用HTTP方法表示操作类型", "无状态通信", "资源通过URI标识", "返回HTML页面"], answer: [0,1,2], explanation: ""},
+                {id: 30, question: "JDBC中用于事务管理的方法包括哪些?", options: ["setAutoCommit()", "commit()", "rollback()", "executeBatch()"], answer: [0,1,2], explanation: ""},
+                {id: 31, question: "以下哪些是JSP的隐式对象作用域?", options: ["page", "request", "session", "application"], answer: [0,1,2,3], explanation: ""},
+                {id: 32, question: "XML Schema(XSD)的优势包括哪些?", options: ["支持数据类型定义", "命名空间管理", "更强大的约束能力", "兼容DTD"], answer: [0,1,2], explanation: ""},
+                {id: 33, question: "Servlet中可用于获取客户端IP地址的方法包括哪些?", options: ["request.getRemoteAddr()", "request.getHeader(\"X-Forwarded-For\")", "response.getLocale()", "session.getId()"], answer: [0,1], explanation: ""},
+                {id: 34, question: "JSTL中格式化标签库(fmt)的功能包括哪些?", options: ["日期格式化", "数字格式化", "货币转换", "字符串截取"], answer: [0,1,2], explanation: ""},
+                {id: 35, question: "以下哪些是HTTP/1的特性?", options: ["持久连接", "管道化请求", "强制使用HTTPS", "分块传输编码"], answer: [0,1,3], explanation: ""},
+                {id: 36, question: "数据库连接池的常用配置参数包括哪些?", options: ["初始连接数", "最大连接数", "最小空闲连接数", "SQL执行超时时间"], answer: [0,1,2], explanation: ""},
+                {id: 37, question: "JSP中<c:forEach>标签支持的属性包括哪些?", options: ["items", "var", "begin", "step"], answer: [0,1,2,3], explanation: ""},
+                {id: 38, question: "Servlet中用于处理响应编码的设置方法包括哪些?", options: ["response.setContentType(\"text/html;charset=UTF-8\")", "request.setCharacterEncoding(\"UTF-8\")", "response.setHeader(\"Content-Type\", \"text/html\")", "session.setAttribute(\"encoding\", \"UTF-8\")"], answer: [0,1], explanation: ""}
+            ],
+            judge: [
+                {id: 1, question: "JSP最终会被编译成Servlet执行。", answer: [0], explanation: ""},
+                {id: 2, question: "HTTP协议中,GET请求的参数会显示在URL中。", answer: [0], explanation: ""},
+                {id: 3, question: "Servlet的init()方法在每次请求时都会被调用。", answer: [1], explanation: ""},
+                {id: 4, question: "JDBC的Statement接口可以防止SQL注入攻击。", answer: [1], explanation: ""},
+                {id: 5, question: "MVC模式中,View层负责处理业务逻辑。", answer: [1], explanation: ""},
+                {id: 6, question: "JSP的<%@ include %>指令是动态包含文件。", answer: [1], explanation: ""},
+                {id: 7, question: "HTTP状态码500表示服务器内部错误。", answer: [0], explanation: ""},
+                {id: 8, question: "Filter可以修改请求参数和响应内容。", answer: [0], explanation: ""},
+                {id: 9, question: "EL表达式${sessionScope.user}用于从应用作用域获取数据。", answer: [1], explanation: ""},
+                {id: 10, question: "Tomcat默认使用8080端口提供HTTP服务。", answer: [0], explanation: ""},
+                {id: 11, question: "JSTL的<c:forEach>标签用于条件判断。", answer: [1], explanation: ""},
+                {id: 12, question: "XML的Schema(XSD)支持数据类型定义和命名空间管理。", answer: [0], explanation: ""},
+                {id: 13, question: "Servlet的线程安全问题主要由实例变量引起。", answer: [0], explanation: ""},
+                {id: 14, question: "HTTP/1默认使用持久连接(Keep-Alive)。", answer: [0], explanation: ""},
+                {id: 15, question: "JSP的pageContext对象可以访问所有其他隐式对象。", answer: [0], explanation: ""},
+                {id: 16, question: "数据库连接池的主要作用是减少SQL执行时间。", answer: [1], explanation: ""},
+                {id: 17, question: "PreparedStatement的setString()方法从索引0开始。", answer: [1], explanation: ""},
+                {id: 18, question: "JSP的<%! %>声明的是局部变量。", answer: [1], explanation: ""},
+                {id: 19, question: "HTTP状态码304表示资源未修改,可使用缓存。", answer: [0], explanation: ""},
+                {id: 20, question: "response.sendRedirect()会丢失请求作用域的数据。", answer: [0], explanation: ""},
+                {id: 21, question: "JSP的jsp:useBean标签用于导入Java类。", answer: [1], explanation: ""},
+                {id: 22, question: "HTTP的POST方法比GET方法更安全。", answer: [0], explanation: ""},
+                {id: 23, question: "JDBC的ResultSet游标初始指向第一条记录。", answer: [1], explanation: ""},
+                {id: 24, question: "EL表达式${empty list}用于检查列表是否为空或null。", answer: [0], explanation: ""},
+                {id: 25, question: "Servlet的destroy()方法在服务器关闭时调用。", answer: [0], explanation: ""},
+                {id: 26, question: "Filter链的执行顺序由web.xml中标签顺序决定。", answer: [1], explanation: ""},
+                {id: 27, question: "JSP的page指令的errorPage属性用于定义错误处理页面。", answer: [0], explanation: ""},
+                {id: 28, question: "XML文档必须包含DTD或Schema约束。", answer: [1], explanation: ""},
+                {id: 29, question: "HttpSession对象的生命周期与浏览器窗口关闭无关。", answer: [0], explanation: ""},
+                {id: 30, question: "JSTL的fmt:formatDate标签属于核心标签库。", answer: [1], explanation: ""},
+                {id: 31, question: "HTTP的PUT方法用于更新整个资源。", answer: [0], explanation: ""},
+                {id: 32, question: "JDBC的executeBatch()方法用于执行批量更新。", answer: [0], explanation: ""},
+                {id: 33, question: "JSP的<%= %>等价于<% out.print()。", answer: [0], explanation: ""},
+                {id: 34, question: "Servlet的ServletContext对象是全局唯一的。", answer: [0], explanation: ""},
+                {id: 35, question: "HTTP协议是无状态的,无法跟踪用户会话。", answer: [1], explanation: ""},
+                {id: 36, question: "JSP的application作用域对应ServletContext对象。", answer: [0], explanation: ""},
+                {id: 37, question: "web.xml中配置的是全局初始化参数。", answer: [0], explanation: ""},
+                {id: 38, question: "JSP的<c:choose>标签必须包含<c:otherwise>。", answer: [1], explanation: ""},
+                {id: 39, question: "JDBC的Connection对象必须手动关闭以避免资源泄漏。", answer: [0], explanation: ""},
+                {id: 40, question: "HTTP状态码401表示资源未找到。", answer: [1], explanation: ""},
+                {id: 41, question: "CSS基础选择器包括标记选择器、类选择器和ID选择器。", answer: [0], explanation: ""},
+                {id: 42, question: "HTTP响应消息的第一行是状态行,其后是响应头。", answer: [0], explanation: ""},
+                {id: 43, question: "使用RequestDispatcher的forward()方法后,浏览器URL会改变。", answer: [1], explanation: ""},
+                {id: 44, question: "Session的默认超时时间为30分钟,可通过配置修改。", answer: [0], explanation: ""},
+                {id: 45, question: "EL表达式的 cookie 隐式对象用于获取客户端Cookie信息。", answer: [0], explanation: ""},
+                {id: 46, question: "Filter处理POST和GET请求的中文乱码方式相同。", answer: [1], explanation: ""},
+                {id: 47, question: "MVC中Controller负责处理业务逻辑和数据存储。", answer: [1], explanation: ""},
+                {id: 48, question: "文件下载时需设置响应头 Content-Disposition 为 attachment。", answer: [0], explanation: ""},
+                {id: 49, question: "Servlet的 init() 方法在每次请求时都会调用。", answer: [1], explanation: ""},
+                {id: 50, question: "JDBC的Statement接口可防止SQL注入。", answer: [1], explanation: ""}
+            ],
+            short: [
+                {id: 1, question: "简述HTTP协议中GET和POST方法的区别。", answer: "参数位置：GET参数在URL中，POST在请求体中。安全性：GET参数可见，安全性低；POST参数不可见，适合敏感数据。长度限制：GET受URL长度限制，POST无限制。缓存：GET请求可被缓存，POST不可缓存。", explanation: ""},
+                {id: 2, question: "Servlet的生命周期包含哪些阶段?每个阶段的作用是什么?", answer: "初始化阶段：调用init()方法，仅执行一次，加载配置。服务阶段：调用service()方法，处理请求分发到doGet/doPost。销毁阶段：调用destroy()方法，服务器关闭时释放资源。", explanation: ""},
+                {id: 3, question: "JSP和Servlet的主要区别是什么?", answer: "编译方式：JSP最终编译为Servlet，Servlet手动编写。用途：JSP侧重页面视图展示，Servlet侧重后端业务控制。开发效率：JSP适合快速开发动态页面，Servlet适合复杂业务逻辑。", explanation: ""},
+                {id: 4, question: "JDBC操作数据库的基本步骤是什么?", answer: "1. 加载数据库驱动 2. 建立数据库连接 3. 创建Statement/PreparedStatement对象 4. 执行SQL语句 5. 处理ResultSet结果集 6. 关闭数据库资源", explanation: ""},
+                {id: 5, question: "MVC模式中各层的职责是什么?Servlet在其中扮演什么角色?", answer: "Model：处理业务逻辑、数据操作、数据库交互。View：负责页面展示、呈现数据（JSP/HTML）。Controller：接收请求、调用模型、控制页面跳转。Servlet通常充当MVC中的Controller控制器。", explanation: ""},
+                {id: 6, question: "Filter的作用是什么?列举两个实际应用场景。", answer: "作用：拦截客户端请求与服务器响应，进行预处理和后处理。场景：统一设置全站编码、登录权限验证、请求日志记录。", explanation: ""},
+                {id: 7, question: "Session和Cookie的区别是什么?如何通过Cookie实现Session跟踪?", answer: "区别：Session存服务端、安全性高；Cookie存客户端、易被篡改。跟踪原理：服务器生成唯一JSESSIONID，通过Cookie下发浏览器，后续请求携带该ID匹配服务端Session。", explanation: ""},
+                {id: 8, question: "EL表达式的主要作用是什么?举例说明其语法。", answer: "作用：简化JSP页面Java代码，直接获取四大作用域数据。示例：${user.name} 获取对象属性；${empty list} 判断是否为空。", explanation: ""},
+                {id: 9, question: "JSTL的核心标签库有哪些?列举两个常用标签并说明其功能。", answer: "核心标签库URI：http://java.sun.com/jsp/jstl/core <c:if>：条件判断；<c:forEach>：遍历数组、集合。", explanation: ""},
+                {id: 10, question: "数据库连接池的作用是什么?列举一个连接池实现的核心配置参数。", answer: "作用：复用数据库连接，减少频繁创建销毁连接的开销，提升系统性能。配置参数：初始连接数、最大连接数、最小空闲连接数。", explanation: ""},
+                {id: 11, question: "简述JSP Model2架构的核心思想,并说明其相比Model1的优势。", answer: "核心思想：Servlet做控制器、JavaBean做模型、JSP做视图，实现职责分离。优势：代码解耦、维护方便、分层明确、扩展性更强。", explanation: ""},
+                {id: 12, question: "为什么说HTTP是无状态协议?会话技术如何解决无状态问题?", answer: "无状态：HTTP本身不记录客户端状态，每次请求相互独立。解决：通过Session+Cookie/URL重写传递JSESSIONID，标识同一用户，维持会话状态。", explanation: ""}
+            ],
+            program: [
+                {id: 1, question: "以下JSP代码的输出是什么？\n<% int count = 0; %>\n<% count++; %>\n<%= count %>", answer: "1", explanation: ""},
+                {id: 2, question: "Servlet中执行以下代码，页面显示什么？\nprotected void doGet(HttpServletRequest request, HttpServletResponse response) {\n    request.setAttribute(\"msg\", \"Hello\");\n    response.sendRedirect(\"result.jsp\");\n}\n（假设result.jsp中调用${msg}）", answer: "无内容（重定向后request作用域数据丢失）", explanation: ""},
+                {id: 3, question: "以下JDBC代码执行后，控制台输出什么？\ntry (Connection conn = DriverManager.getConnection(url, user, pwd);\n    Statement stmt = conn.createStatement()) {\n    ResultSet rs = stmt.executeQuery(\"SELECT COUNT(*) FROM users\");\n    rs.next();\n    System.out.println(rs.getInt(1));\n} catch (SQLException e) {\n    e.printStackTrace();\n}\n（假设users表中有5条记录）", answer: "5", explanation: ""},
+                {id: 4, question: "JSP页面包含以下代码，输出结果是什么？\n<% request.setAttribute(\"a\", 10); %>\n<% session.setAttribute(\"a\", 20); %>\n${a}", answer: "10", explanation: ""},
+                {id: 5, question: "两个Filter（FilterA和FilterB）依次执行，FilterA在响应末尾添加\"A\"，FilterB添加\"B\"，最终响应内容是什么？\n// FilterA代码\npublic void doFilter(...) {\n    chain.doFilter(request, response);\n    response.getWriter().write(\"A\");\n}\n// FilterB代码\npublic void doFilter(...) {\n    chain.doFilter(request, response);\n    response.getWriter().write(\"B\");\n}", answer: "BA（执行顺序为FilterA → FilterB，响应内容逆序追加）", explanation: ""},
+                {id: 6, question: "以下JSP脚本循环输出多少次？\n<% for (int i = 0; i < 5; i++) { %>\n<p>Hello</p>\n<% } %>", answer: "5次", explanation: ""},
+                {id: 7, question: "以下Servlet代码中，若请求参数为?id=abc，控制台输出什么？\nString id = request.getParameter(\"id\");\ntry {\n    int num = Integer.parseInt(id);\n    System.out.println(num);\n} catch (NumberFormatException e) {\n    System.out.println(\"参数错误\");\n}", answer: "参数错误", explanation: ""},
+                {id: 8, question: "以下代码在JSP中输出什么？\n<%! int count = 0; %>\n<% count++; %>\n<%= count %>\n（页面被刷新3次）", answer: "3", explanation: ""},
+                {id: 9, question: "以下Servlet代码中，若Cookie不存在，页面显示什么？\nCookie[] cookies = request.getCookies();\nboolean found = false;\nfor (Cookie cookie : cookies) {\n    if (\"user\".equals(cookie.getName())) {\n        found = true;\n        break;\n    }\n}\nresponse.getWriter().print(found ? \"已登录\" : \"未登录\");", answer: "未登录", explanation: ""},
+                {id: 10, question: "以下JDBC代码执行后，数据库实际插入多少条记录？\ntry (Connection conn = DriverManager.getConnection(url, user, pwd)) {\n    conn.setAutoCommit(false);\n    Statement stmt = conn.createStatement();\n    stmt.executeUpdate(\"INSERT INTO users(name) VALUES ('Tom')\");\n    conn.rollback();\n    System.out.println(\"回滚完成\");\n} catch (SQLException e) {\n    e.printStackTrace();\n}", answer: "0条（事务回滚，插入操作未提交）", explanation: ""},
+                {id: 11, question: "阅读JSP代码，写出输出结果：\n<%! int count = 0; %>\n<% count += 1; %>\n<%= count %>", answer: "1", explanation: "<%! %>声明的count是Servlet的成员变量，首次访问时初始化为0，<% count += 1; %>执行后count=1，输出1。"},
+                {id: 12, question: "Servlet中执行以下代码，result.jsp中调用${msg}，写出页面显示内容：\nprotected void doGet(HttpServletRequest request, HttpServletResponse response) {\n    request.setAttribute(\"msg\", \"Hello\");\n    request.getSession().setAttribute(\"msg\", \"World\");\n    request.getRequestDispatcher(\"result.jsp\").forward(request, response);\n}", answer: "World", explanation: "请求转发保留request和session作用域数据，EL表达式${msg}优先从page→request→session→application作用域查找，找到session中的\"World\"。"},
+                {id: 13, question: "JSP页面代码如下，写出输出结果：\n<% session.setAttribute(\"color\", \"red\"); %>\n<% application.setAttribute(\"color\", \"blue\"); %>\n${color}", answer: "red", explanation: "EL表达式${color}按page→request→session→application顺序查找，先找到session中的\"red\"并输出。"},
+                {id: 14, question: "阅读Servlet代码，写出控制台输出：\nString id = request.getParameter(\"id\"); // 假设id=123abc\ntry {\n    int num = Integer.parseInt(id);\n    System.out.println(num);\n} catch (NumberFormatException e) {\n    System.out.println(\"参数错误\");\n}", answer: "参数错误", explanation: "\"123abc\"无法转换为整数，抛出NumberFormatException，执行catch块，输出\"参数错误\"。"}
+            ],
+            fix: [
+                {id: 1, question: "错误：SQL注入漏洞\n错误代码：\nString id = request.getParameter(\"id\");\nStatement stmt = conn.createStatement();\nResultSet rs = stmt.executeQuery(\"SELECT * FROM users WHERE id = \" + id);", answer: "错误说明：直接拼接用户输入参数，存在SQL注入风险。修正代码：String sql = \"SELECT * FROM users WHERE id = ?\";PreparedStatement pstmt = conn.prepareStatement(sql);pstmt.setString(1, id);ResultSet rs = pstmt.executeQuery();", explanation: ""},
+                {id: 2, question: "错误：请求转发与作用域数据丢失\n错误代码：\nrequest.setAttribute(\"msg\", \"Hello\");\nresponse.sendRedirect(\"result.jsp\");", answer: "错误说明：重定向后request作用域数据丢失，应使用转发(forward)。修正代码：request.setAttribute(\"msg\", \"Hello\");request.getRequestDispatcher(\"result.jsp\").forward(request, response);", explanation: ""},
+                {id: 3, question: "错误：中文乱码问题\n错误代码：\nprotected void doPost(HttpServletRequest request, HttpServletResponse response) {\n    String name = request.getParameter(\"name\");\n    response.getWriter().print(\"姓名：\" + name);\n}", answer: "错误说明：未设置请求和响应编码，导致中文乱码。修正代码：protected void doPost(HttpServletRequest request, HttpServletResponse response) {request.setCharacterEncoding(\"UTF-8\");response.setContentType(\"text/html;charset=UTF-8\");String name = request.getParameter(\"name\");response.getWriter().print(\"姓名：\" + name);}", explanation: ""},
+                {id: 4, question: "错误：JSP脚本与EL表达式冲突\n错误代码：<%= ${user.name} %>", answer: "错误说明：混合使用<%= %>和${}语法导致错误。修正代码：直接使用 ${user.name} 或 <%= user.getName() %>", explanation: ""},
+                {id: 5, question: "错误：Filter链未调用doFilter()\n错误代码：\npublic void doFilter(ServletRequest req, ServletResponse res, FilterChain chain) {\n    res.getWriter().write(\"Filter Start\");\n    // 缺失 chain.doFilter()\n    res.getWriter().write(\"Filter End\");\n}", answer: "错误说明：未调用chain.doFilter()，后续Filter和Servlet无法执行。修正代码：在中间添加 chain.doFilter(req, res);", explanation: ""},
+                {id: 6, question: "错误：事务未提交导致数据未插入\n错误代码：\ntry (Connection conn = DriverManager.getConnection(url, user, pwd)) {\n    conn.setAutoCommit(false);\n    Statement stmt = conn.createStatement();\n    stmt.executeUpdate(\"INSERT INTO users(name) VALUES ('Tom')\");\n    // 缺失提交操作\n} catch (SQLException e) {\n    e.printStackTrace();\n}", answer: "错误说明：未调用conn.commit()，事务未提交，数据未插入。修正代码：try {stmt.executeUpdate(...); conn.commit();} catch (SQLException e) {conn.rollback();}", explanation: ""},
+                {id: 9, question: "错误：HTTP方法误用\n错误代码：\nprotected void doGet(HttpServletRequest req, HttpServletResponse resp) {\n    String password = req.getParameter(\"password\");\n    // 使用GET提交敏感数据\n    resp.getWriter().print(\"密码：\" + password);\n}", answer: "错误说明：敏感数据应通过POST方法提交，GET方法不安全。修正代码：改为doPost方法处理。", explanation: ""},
+                {id: 10, question: "错误：JSP作用域误用\n错误代码：\n<% application.setAttribute(\"counter\", 0); %>\n<% int count = (int) application.getAttribute(\"counter\"); %>\n<%= count++ %>", answer: "错误说明：application作用域全局共享，多用户访问导致计数混乱。修正代码：改为使用session作用域。", explanation: ""}
+            ]
+        };
+
+        let currentMode = '';
+        let originalMode = '';
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let userAnswers = {};
+        let submittedAnswers = {};
+        let wrongQuestions = JSON.parse(localStorage.getItem('wrongQuestions') || '{}');
+        let answeredQuestions = JSON.parse(localStorage.getItem('answeredQuestions') || '{}');
+
+        const modeSelection = document.getElementById('mode-selection');
+        const quizArea = document.getElementById('quiz-area');
+        const resultArea = document.getElementById('result-area');
+        const questionType = document.getElementById('question-type');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const answerContainer = document.getElementById('answer-container');
+        const correctAnswer = document.getElementById('correct-answer');
+        const explanation = document.getElementById('explanation');
+        const questionCounter = document.getElementById('question-counter');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const answerSheet = document.getElementById('answer-sheet');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const backBtn = document.getElementById('back-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        function getTypeName(type) {
+            const names = {
+                single: '单选题',
+                multiple: '多选题',
+                judge: '判断题',
+                short: '简答题',
+                program: '读程序写结果',
+                fix: '程序改错题'
+            };
+            return names[type] || type;
+        }
+
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startMode(mode) {
+            currentMode = mode;
+            originalMode = mode;
+            userAnswers = {};
+            submittedAnswers = {};
+            currentIndex = 0;
+            answerContainer.classList.add('hidden');
+            if (mode === 'exam') {
+                currentQuestions = [];
+                let uniqueId = 0;
+                // 确保只包含选择题、多选题、判断题
+                if (questionBank.single) {
+                    questionBank.single.forEach(q => {
+                        currentQuestions.push({ ...q, type: 'single', id: uniqueId++ });
+                    });
+                }
+                if (questionBank.multiple) {
+                    questionBank.multiple.forEach(q => {
+                        currentQuestions.push({ ...q, type: 'multiple', id: uniqueId++ });
+                    });
+                }
+                if (questionBank.judge) {
+                    questionBank.judge.forEach(q => {
+                        currentQuestions.push({ ...q, type: 'judge', id: uniqueId++ });
+                    });
+                }
+                currentQuestions = shuffleArray(currentQuestions);
+            } else if (mode === 'all') {
+                currentQuestions = [];
+                let uniqueId = 0;
+                Object.keys(questionBank).forEach(type => {
+                    questionBank[type].forEach(q => {
+                        currentQuestions.push({ ...q, type, id: uniqueId++ });
+                    });
+                });
+                currentQuestions = shuffleArray(currentQuestions);
+            } else {
+                currentQuestions = shuffleArray(questionBank[mode].map((q, idx) => ({ ...q, type: mode, id: idx })));
+            }
+            modeSelection.classList.add('hidden');
+            quizArea.classList.remove('hidden');
+            resultArea.classList.add('hidden');
+            progressText.classList.remove('hidden');
+            resetBtn.classList.remove('hidden');
+            showQuestion();
+            renderAnswerSheet();
+        }
+
+        function showQuestion() {
+            const q = currentQuestions[currentIndex];
+            questionType.textContent = getTypeName(q.type);
+            questionCounter.textContent = `${currentIndex + 1} / ${currentQuestions.length}`;
+            progressBar.style.width = `${((currentIndex + 1) / currentQuestions.length) * 100}%`;
+            progressText.textContent = `进度: ${currentIndex + 1}/${currentQuestions.length}`;
+            let type = q.type;
+            questionText.innerHTML = escapeHtml(q.question).replace(/\n/g, '<br>');
+            optionsContainer.innerHTML = '';
+            if (type === 'single' || type === 'multiple') {
+                q.options.forEach((opt, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'option-item bg-white border-2 border-gray-200 rounded-lg p-4 cursor-pointer transition-all duration-200 hover:bg-gray-50';
+                    if (type === 'single') {
+                        div.innerHTML = `
+                            <label class="flex items-center cursor-pointer w-full">
+                                <input type="radio" name="option" value="${idx}" class="w-5 h-5 text-primary mr-3">
+                                <span class="text-lg">${escapeHtml(opt)}</span>
+                            </label>
+                        `;
+                    } else {
+                        div.innerHTML = `
+                            <label class="flex items-center cursor-pointer w-full">
+                                <input type="checkbox" value="${idx}" class="w-5 h-5 text-primary mr-3">
+                                <span class="text-lg">${escapeHtml(opt)}</span>
+                            </label>
+                        `;
+                    }
+                    const subAnswer = submittedAnswers[q.id];
+                    if (hasAnswer(subAnswer)) {
+                        div.classList.add('opacity-50', 'pointer-events-none');
+                        if (type === 'single') {
+                            if (subAnswer.includes(idx)) {
+                                div.querySelector('input').checked = true;
+                            }
+                            if (q.answer.includes(idx)) {
+                                div.classList.add('border-green-500', 'bg-green-50');
+                            } else if (subAnswer.includes(idx)) {
+                                div.classList.add('border-red-500', 'bg-red-50');
+                            }
+                        } else {
+                            if (subAnswer.includes(idx)) {
+                                div.querySelector('input').checked = true;
+                            }
+                            if (q.answer.includes(idx)) {
+                                div.classList.add('border-green-500', 'bg-green-50');
+                            } else if (subAnswer.includes(idx)) {
+                                div.classList.add('border-red-500', 'bg-red-50');
+                            }
+                        }
+                    } else {
+                        div.addEventListener('click', (e) => {
+                            if (type === 'single') {
+                                userAnswers[q.id] = [idx];
+                                optionsContainer.querySelectorAll('.option-item input[type="radio"]').forEach((radio, radioIdx) => {
+                                    radio.checked = radioIdx === idx;
+                                });
+                            } else {
+                                const checkbox = div.querySelector('input');
+                                checkbox.checked = !checkbox.checked;
+                                const current = userAnswers[q.id] || [];
+                                if (checkbox.checked) {
+                                    if (!current.includes(idx)) {
+                                        current.push(idx);
+                                    }
+                                } else {
+                                    const index = current.indexOf(idx);
+                                    if (index > -1) {
+                                        current.splice(index, 1);
+                                    }
+                                }
+                                if (current.length > 0) {
+                                    userAnswers[q.id] = current;
+                                } else {
+                                    delete userAnswers[q.id];
+                                }
+                            }
+                            renderAnswerSheet();
+                        });
+                    }
+                    optionsContainer.appendChild(div);
+                });
+                if (!hasAnswer(submittedAnswers[q.id])) {
+                    const submitBtn = document.createElement('button');
+                    submitBtn.className = 'mt-4 bg-primary text-white py-2 px-6 rounded-lg hover:bg-blue-600 transition w-full';
+                    submitBtn.textContent = '提交答案';
+                    submitBtn.onclick = () => {
+                        if (!hasAnswer(userAnswers[q.id])) {
+                            alert('请先选择答案！');
+                            return;
+                        }
+                        showAnswer();
+                    };
+                    optionsContainer.appendChild(submitBtn);
+                }
+            } else if (type === 'judge') {
+                ['对', '错'].forEach((opt, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'option-item bg-white border-2 border-gray-200 rounded-lg p-4 cursor-pointer transition-all duration-200 hover:bg-gray-50';
+                    div.innerHTML = `
+                        <label class="flex items-center cursor-pointer w-full">
+                            <input type="radio" name="option" value="${idx}" class="w-5 h-5 text-primary mr-3">
+                            <span class="text-lg">${opt}</span>
+                        </label>
+                    `;
+                    const subAnswer = submittedAnswers[q.id];
+                    if (hasAnswer(subAnswer)) {
+                        div.classList.add('opacity-50', 'pointer-events-none');
+                        if (subAnswer.includes(idx)) {
+                            div.querySelector('input').checked = true;
+                        }
+                        if (q.answer.includes(idx)) {
+                            div.classList.add('border-green-500', 'bg-green-50');
+                        } else if (subAnswer.includes(idx)) {
+                            div.classList.add('border-red-500', 'bg-red-50');
+                        }
+                    } else {
+                        div.addEventListener('click', () => {
+                            userAnswers[q.id] = [idx];
+                            optionsContainer.querySelectorAll('.option-item input[type="radio"]').forEach((radio, radioIdx) => {
+                                radio.checked = radioIdx === idx;
+                            });
+                            renderAnswerSheet();
+                        });
+                    }
+                    optionsContainer.appendChild(div);
+                });
+                if (!hasAnswer(submittedAnswers[q.id])) {
+                    const submitBtn = document.createElement('button');
+                    submitBtn.className = 'mt-4 bg-primary text-white py-2 px-6 rounded-lg hover:bg-blue-600 transition w-full';
+                    submitBtn.textContent = '提交答案';
+                    submitBtn.onclick = () => {
+                        if (!hasAnswer(userAnswers[q.id])) {
+                            alert('请先选择答案！');
+                            return;
+                        }
+                        showAnswer();
+                    };
+                    optionsContainer.appendChild(submitBtn);
+                }
+            } else {
+                const textarea = document.createElement('textarea');
+                textarea.className = 'w-full p-4 border-2 border-gray-200 rounded-lg text-lg min-h-[200px]';
+                textarea.placeholder = '请输入您的答案...';
+                const btn = document.createElement('button');
+                btn.className = 'mt-4 bg-primary text-white py-2 px-6 rounded-lg hover:bg-blue-600 transition w-full';
+                btn.textContent = '提交答案';
+                btn.onclick = () => {
+                    userAnswers[q.id] = textarea.value;
+                    submittedAnswers[q.id] = textarea.value;
+                    showAnswer();
+                };
+                const subAnswer = submittedAnswers[q.id];
+                if (hasAnswer(subAnswer)) {
+                    textarea.value = subAnswer;
+                    textarea.disabled = true;
+                    textarea.classList.add('opacity-50');
+                    btn.classList.add('hidden');
+                }
+                optionsContainer.appendChild(textarea);
+                optionsContainer.appendChild(btn);
+            }
+            if (hasAnswer(submittedAnswers[q.id])) {
+                showAnswer(false);
+            } else {
+                answerContainer.classList.add('hidden');
+            }
+            prevBtn.disabled = currentIndex === 0;
+            prevBtn.classList.toggle('opacity-50', currentIndex === 0);
+            nextBtn.textContent = currentIndex === currentQuestions.length - 1 ? '完成练习' : '下一题';
+            updateAnswerSheet();
+        }
+
+        function showAnswer(showExplanation = true) {
+            const q = currentQuestions[currentIndex];
+            submittedAnswers[q.id] = userAnswers[q.id];
+            answerContainer.classList.remove('hidden');
+            const isCorrect = checkAnswer(q, userAnswers[q.id]);
+            const resultIndicator = document.getElementById('result-indicator');
+            if (isCorrect) {
+                resultIndicator.innerHTML = '<div class="flex items-center gap-2 text-green-600 text-xl font-bold"><i class="fa fa-check-circle text-2xl"></i>恭喜，回答正确！</div>';
+            } else {
+                resultIndicator.innerHTML = '<div class="flex items-center gap-2 text-red-600 text-xl font-bold"><i class="fa fa-times-circle text-2xl"></i>很遗憾，回答错误！</div>';
+            }
+            if (q.type === 'single' || q.type === 'multiple') {
+                let ansText = '';
+                q.answer.forEach(i => {
+                    ansText += (ansText ? '、' : '') + String.fromCharCode(65 + i);
+                });
+                correctAnswer.textContent = ansText;
+            } else if (q.type === 'judge') {
+                correctAnswer.textContent = q.answer[0] === 0 ? '对' : '错';
+            } else {
+                correctAnswer.innerHTML = escapeHtml(q.answer).replace(/\n/g, '<br>');
+            }
+            const explanationSection = document.getElementById('explanation-section');
+            if (q.explanation && q.explanation.trim() !== '' && showExplanation) {
+                explanationSection.classList.remove('hidden');
+                explanation.textContent = q.explanation;
+            } else {
+                explanationSection.classList.add('hidden');
+            }
+            const key = `${q.type}_${q.id}`;
+            if (!answeredQuestions[key]) answeredQuestions[key] = true;
+            if (!isCorrect) {
+                wrongQuestions[key] = true;
+            } else {
+                delete wrongQuestions[key];
+            }
+            localStorage.setItem('answeredQuestions', JSON.stringify(answeredQuestions));
+            localStorage.setItem('wrongQuestions', JSON.stringify(wrongQuestions));
+            optionsContainer.querySelectorAll('.option-item').forEach((div, idx) => {
+                div.classList.add('opacity-50', 'pointer-events-none');
+                const input = div.querySelector('input');
+                if (q.type === 'single' || q.type === 'multiple' || q.type === 'judge') {
+                    if (q.answer.includes(idx)) {
+                        div.classList.remove('border-gray-200');
+                        div.classList.add('border-green-500', 'bg-green-50');
+                    } else if (userAnswers[q.id] && userAnswers[q.id].includes(idx)) {
+                        div.classList.remove('border-gray-200');
+                        div.classList.add('border-red-500', 'bg-red-50');
+                    }
+                }
+            });
+            const submitBtn = optionsContainer.querySelector('button');
+            if (submitBtn) {
+                submitBtn.classList.add('hidden');
+            }
+            if (q.type === 'short' || q.type === 'program' || q.type === 'fix') {
+                const textarea = optionsContainer.querySelector('textarea');
+                if (textarea) {
+                    textarea.disabled = true;
+                    textarea.classList.add('opacity-50');
+                }
+                const btn = optionsContainer.querySelector('button');
+                if (btn) {
+                    btn.classList.add('hidden');
+                }
+            }
+            renderAnswerSheet();
+        }
+
+        function checkAnswer(q, answer) {
+            if (!answer) return false;
+            if (q.type === 'single' || q.type === 'multiple' || q.type === 'judge') {
+                if (answer.length !== q.answer.length) return false;
+                return q.answer.every(a => answer.includes(a));
+            } else {
+                // 对于简答题、读程序写结果、程序改错题，进行文本比较
+                const userAnswer = answer.trim();
+                const correctAnswer = q.answer.trim();
+                
+                // 去除括号内容（包括中文括号和英文括号）
+                function removeParentheses(text) {
+                    return text
+                        .replace(/（[^）]*）/g, '') // 去除中文括号及其内容
+                        .replace(/\([^)]*\)/g, '')   // 去除英文括号及其内容
+                        .trim();
+                }
+                
+                const coreUserAnswer = removeParentheses(userAnswer);
+                const coreCorrectAnswer = removeParentheses(correctAnswer);
+                
+                // 精确匹配
+                if (coreUserAnswer === coreCorrectAnswer) return true;
+                
+                // 模糊匹配：去除空格、换行、标点符号后比较
+                function normalizeText(text) {
+                    return text
+                        .replace(/\s+/g, '') // 去除所有空白字符
+                        .replace(/[，。；、！？,.!?;]/g, '') // 去除常见标点符号
+                        .toLowerCase(); // 转换为小写
+                }
+                
+                return normalizeText(coreUserAnswer) === normalizeText(coreCorrectAnswer);
+            }
+        }
+
+        function renderAnswerSheet() {
+            answerSheet.innerHTML = '';
+            currentQuestions.forEach((q, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-10 h-10 rounded-lg text-sm font-bold transition';
+                btn.textContent = idx + 1;
+                const subAnswer = submittedAnswers[q.id];
+                if (hasAnswer(subAnswer)) {
+                    const isCorrect = checkAnswer(q, subAnswer);
+                    btn.classList.add(isCorrect ? 'bg-success text-white' : 'bg-danger text-white');
+                } else {
+                    btn.classList.add('bg-gray-200 text-gray-700 hover:bg-gray-300');
+                }
+                btn.onclick = () => {
+                    currentIndex = idx;
+                    showQuestion();
+                };
+                answerSheet.appendChild(btn);
+            });
+        }
+
+        function updateAnswerSheet() {
+            const buttons = answerSheet.querySelectorAll('button');
+            buttons[currentIndex].classList.add('ring-2', 'ring-primary');
+        }
+
+        function showResult() {
+            quizArea.classList.add('hidden');
+            resultArea.classList.remove('hidden');
+            progressText.classList.add('hidden');
+            let correct = 0, total = 0;
+            const wrongList = [];
+            currentQuestions.forEach(q => {
+                const subAnswer = submittedAnswers[q.id];
+                if (hasAnswer(subAnswer)) {
+                    total++;
+                    if (checkAnswer(q, subAnswer)) {
+                        correct++;
+                    } else {
+                        wrongList.push(q);
+                    }
+                }
+            });
+            const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
+            const wrongCount = total - correct;
+            const resultStats = document.getElementById('result-stats');
+            let buttonsHtml = `
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-blue-50 p-6 rounded-xl">
+                        <div class="text-4xl font-bold text-primary">${currentQuestions.length}</div>
+                        <div class="text-gray-600">总题数</div>
+                    </div>
+                    <div class="bg-green-50 p-6 rounded-xl">
+                        <div class="text-4xl font-bold text-success">${correct}</div>
+                        <div class="text-gray-600">答对</div>
+                    </div>
+                    <div class="bg-yellow-50 p-6 rounded-xl">
+                        <div class="text-4xl font-bold text-warning">${percentage}%</div>
+                        <div class="text-gray-600">正确率</div>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center mt-6">`;
+            
+            if (wrongCount > 0 && currentMode !== 'wrongPractice') {
+                buttonsHtml += `
+                    <button onclick="startWrongPractice()" class="flex-1 bg-red-500 text-white py-3 px-6 rounded-lg hover:bg-red-600 transition font-bold text-lg">
+                        <i class="fa fa-repeat mr-2"></i>错题练习 (${wrongCount}道)
+                    </button>`;
+            } else if (wrongCount > 0 && currentMode === 'wrongPractice') {
+                buttonsHtml += `
+                    <button onclick="startWrongPractice()" class="flex-1 bg-red-500 text-white py-3 px-6 rounded-lg hover:bg-red-600 transition font-bold text-lg">
+                        <i class="fa fa-repeat mr-2"></i>继续练习 (${wrongCount}道)
+                    </button>`;
+            } else if (currentMode === 'wrongPractice' && wrongCount === 0) {
+                buttonsHtml += `
+                    <div class="w-full bg-green-100 border-2 border-green-500 rounded-lg p-6 mb-4 text-center">
+                        <div class="text-3xl font-bold text-green-600 mb-2">🎉 恭喜！全部答对！</div>
+                        <div class="text-lg text-green-700">你已经掌握了所有错题，继续保持！</div>
+                    </div>`;
+            }
+            
+            buttonsHtml += `
+                    <button onclick="showModeSelection()" class="flex-1 bg-gray-500 text-white py-3 px-6 rounded-lg hover:bg-gray-600 transition">
+                        <i class="fa fa-home mr-2"></i>返回首页
+                    </button>`;
+            
+            if (currentMode === 'wrongPractice') {
+                buttonsHtml += `
+                    <button onclick="restartOriginalMode()" class="flex-1 bg-primary text-white py-3 px-6 rounded-lg hover:bg-blue-600 transition">
+                        <i class="fa fa-refresh mr-2"></i>重新练习
+                    </button>`;
+            } else {
+                buttonsHtml += `
+                    <button onclick="restartMode()" class="flex-1 bg-primary text-white py-3 px-6 rounded-lg hover:bg-blue-600 transition">
+                        <i class="fa fa-refresh mr-2"></i>重新练习
+                    </button>`;
+            }
+            
+            buttonsHtml += `
+                </div>`;
+            
+            resultStats.innerHTML = buttonsHtml;
+            
+            if (wrongCount > 0) {
+                window.wrongQuestionsList = wrongList;
+            } else {
+                window.wrongQuestionsList = [];
+            }
+        }
+        
+        function restartOriginalMode() {
+            startMode(originalMode);
+        }
+        
+        function startWrongPractice() {
+            if (!window.wrongQuestionsList || window.wrongQuestionsList.length === 0) {
+                alert('没有错题需要练习！');
+                return;
+            }
+            
+            currentMode = 'wrongPractice';
+            userAnswers = {};
+            submittedAnswers = {};
+            currentIndex = 0;
+            
+            currentQuestions = window.wrongQuestionsList.map((q, idx) => ({...q, id: idx}));
+            
+            modeSelection.classList.add('hidden');
+            resultArea.classList.add('hidden');
+            quizArea.classList.remove('hidden');
+            progressText.classList.remove('hidden');
+            resetBtn.classList.remove('hidden');
+            
+            showQuestion();
+            renderAnswerSheet();
+        }
+
+        function showModeSelection() {
+            quizArea.classList.add('hidden');
+            resultArea.classList.add('hidden');
+            modeSelection.classList.remove('hidden');
+            progressText.classList.add('hidden');
+            resetBtn.classList.add('hidden');
+        }
+
+        function restartMode() {
+            if (currentMode === 'wrongPractice') {
+                startMode(originalMode);
+            } else {
+                startMode(currentMode);
+            }
+        }
+
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex < currentQuestions.length - 1) {
+                currentIndex++;
+                showQuestion();
+            } else {
+                showResult();
+            }
+        });
+        prevBtn.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                showQuestion();
+            }
+        });
+        backBtn.addEventListener('click', showModeSelection);
+        resetBtn.addEventListener('click', () => {
+            const isInQuizArea = !modeSelection.classList.contains('hidden') ? false : true;
+            
+            if (isInQuizArea) {
+                if (confirm('确定要重置当前答题吗？')) {
+                    startMode(currentMode);
+                    // 确保进度更新
+                    if (currentQuestions.length > 0) {
+                        questionCounter.textContent = `1 / ${currentQuestions.length}`;
+                        progressBar.style.width = `${(1 / currentQuestions.length) * 100}%`;
+                        progressText.textContent = `进度: 1/${currentQuestions.length}`;
+                    }
+                }
+            } else {
+                if (confirm('确定要重置所有历史记录吗？')) {
+                    localStorage.removeItem('wrongQuestions');
+                    localStorage.removeItem('answeredQuestions');
+                    wrongQuestions = {};
+                    answeredQuestions = {};
+                    alert('历史记录已重置！');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
